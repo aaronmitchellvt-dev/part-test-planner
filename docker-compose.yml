@@ -1,0 +1,41 @@
+# Local development only. Ports are bound to 127.0.0.1.
+# Secrets come from .env, which is not committed.
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: testplan
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Postgres 18+ expects the volume here, not at .../data
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d testplan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  hasura:
+    image: hasura/graphql-engine:v2.51.9
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Where Hasura stores its own configuration
+      HASURA_GRAPHQL_METADATA_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/testplan
+      # Your application data, referenced by name when you connect it
+      PG_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/testplan
+      HASURA_GRAPHQL_ADMIN_SECRET: ${HASURA_GRAPHQL_ADMIN_SECRET:?set it in .env}
+      # Use the CLI console instead, so changes are saved as files
+      HASURA_GRAPHQL_ENABLE_CONSOLE: "false"
+      HASURA_GRAPHQL_DEV_MODE: "true"
+
+volumes:
+  pgdata:
