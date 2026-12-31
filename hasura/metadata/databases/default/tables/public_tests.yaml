@@ -1,0 +1,3 @@
+table:
+  name: tests
+  schema: public

@@ -1,0 +1,3 @@
+table:
+  name: limit_types
+  schema: public

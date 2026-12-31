@@ -1,0 +1,3 @@
+table:
+  name: part_types
+  schema: public
